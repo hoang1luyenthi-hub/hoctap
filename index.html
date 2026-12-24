@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#ffffff">
+<title>Học tập</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
+<style>
+/* Ý tưởng: phiếu trả lời trắc nghiệm. Chọn lớp là tô kín ô tròn; mỗi bài có một dải ô, làm câu nào ô đó được tô. */
+:root{
+  --bg:#ffffff; --ink:#13262f; --mut:#566b75; --line:#cfdadd; --o:#8fa3ab; --accent:#0b5563; --xem:#d1480f; --on:#ffffff;
+  --disp:"Bricolage Grotesque","Be Vietnam Pro",system-ui,sans-serif; --body:"Be Vietnam Pro",system-ui,"Segoe UI",sans-serif;
+  color-scheme:only light;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);-webkit-text-size-adjust:100%}
+p,h1,h2,h3,ul{margin:0;padding:0}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid #0a6aa8;outline-offset:3px}
+.khung{max-width:760px;margin:0 auto;padding:0 16px}
+/* menu */
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .khung{display:flex;align-items:center;justify-content:space-between;gap:12px;height:72px}
+nav{display:flex;align-items:center;gap:8px}
+nav span{font-weight:600}
+nav a{display:grid;place-items:center;height:48px;border:2px solid var(--o);color:var(--ink);text-decoration:none;font:800 19px/1 var(--disp);border-radius:24px}
+.lop a{width:48px}
+.mon a{padding:0 16px}
+nav a[aria-current]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+@media(hover:hover){nav a:not([aria-current]):hover{border-color:var(--accent)}}
+@media(max-width:350px){header nav{gap:6px}.mon a{padding:0 11px}.lop a{width:44px}}
+/* nội dung */
+main.khung{padding-top:34px;padding-bottom:64px}
+h1{font:800 clamp(38px,11vw,60px)/1.05 var(--disp);letter-spacing:-.025em}
+.muc{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px}
+.muc a{font-weight:600;padding:8px 0}
+.tim{display:block;margin-top:20px}
+.tim input{width:100%;max-width:340px;height:48px;border:2px solid var(--line);border-radius:8px;padding:0 14px;font:400 16px var(--body);color:var(--ink);background:var(--bg)}
+.tim input::placeholder{color:var(--mut)}
+section{margin-top:34px}
+h2{font:800 25px/1.2 var(--disp);letter-spacing:-.01em}
+.mota{max-width:62ch;margin:8px 0 18px}
+ul{list-style:none}
+li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
+li[hidden]{display:none}
+h3{font:800 21px/1.3 var(--disp)}
+.phu,.tt{color:var(--mut);font-size:14.5px}
+.han{font-weight:600;color:var(--xem);font-size:14.5px}
+.go{grid-column:2;grid-row:1/3;background:var(--accent);color:var(--on);font-weight:600;text-decoration:none;min-width:112px;text-align:center;padding:12px 16px;border-radius:8px}
+.xong .go{background:none;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.duoi{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.duoi a{flex:none;font-weight:600;padding:8px 0}
+.phieu{grid-column:1/-1;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 12px}
+.phieu span{display:flex;flex-wrap:wrap;gap:3px}
+.phieu i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--o)}
+.phieu i.lam{background:var(--accent);border-color:var(--accent)}
+.phieu i.xem{border:3px solid var(--xem)}
+.trong{margin-top:18px;max-width:46ch}
+.khongco{padding:18px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><div class="khung"><nav class="lop" aria-label="Chọn lớp"></nav><nav class="mon" aria-label="Chọn môn"></nav></div></header>
+<main class="khung" id="noidung"></main>
+<script src="bai.js?v=1"></script>
+<script>
+"use strict";
+const LOP = [11, 12], MON = ["Toán", "Lý"], PHAN = ["I", "II", "III", "IV"];
+const $ = s => document.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const doc = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const co = (l, m) => MUC.some(x => x.lop === l && x.mon === m);
+
+/* địa chỉ dạng #lop-12/toan/de-so-hoc-ki-1, gửi thẳng cho từng lớp được */
+function noi() {
+  const [a, b, c] = decodeURIComponent(location.hash.slice(1)).split("/"), nho = doc("hoctap-noi") || {};
+  const lop = LOP.find(l => a === "lop-" + l) || (LOP.includes(nho.lop) ? nho.lop : 12);
+  const mon = MON.find(m => slug(m) === b) || (a ? 0 : MON.includes(nho.mon) && nho.mon) || MON.find(m => co(lop, m)) || MON[0];
+  return { lop, mon, muc: c };
+}
+const link = (l, m, c) => `#lop-${l}/${slug(m)}${c ? "/" + c : ""}`;
+
+function hanNop(h) {
+  const d = new Date(h), s = d.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric", hour12: false });
+  return (d < new Date() ? "Đã hết hạn nộp, " : "Hạn nộp ") + s.replace(" ", " ngày ");
+}
+function dong(b) {
+  const li = el("li"), tong = b.cau.reduce((s, n) => s + n, 0), done = (doc(b.key) || {}).done || {}; let n = 0, xem = 0;
+  const o = b.cau.map((k, p) => "<span>" + Array.from({ length: k }, (_, i) => { const d = done[PHAN[p] + (i + 1)]; if (d) n++; if (d === "skip") xem++; return `<i class="${d ? d === "skip" ? "xem" : "lam" : ""}"></i>`; }).join("") + "</span>").join("");
+  const nut = !n ? "Làm bài" : n < tong ? "Làm tiếp" : "Xem lại";
+  li.className = n === tong ? "xong" : ""; li.dataset.tim = slug(b.ten + " " + (b.phu || ""));
+  li.append(el("h3", "", b.ten), el("p", "phu", b.phu || ""));
+  const go = el("a", "go", nut); go.href = b.link; go.setAttribute("aria-label", nut + " " + b.ten); li.append(go);
+  if (b.han) li.append(el("p", "han", hanNop(b.han)));
+  const ph = el("div", "phieu", o); ph.setAttribute("aria-hidden", "true"); li.append(ph);
+  li.append(el("div", "duoi", `<p class="tt">${n ? (n < tong ? `Đã làm ${n} trên ${tong} câu` : `Đã làm đủ ${tong} câu`) + (xem ? `, ${xem} câu xem giải` : "") : tong + " câu"}</p>${b.de ? `<a href="https://drive.google.com/uc?export=download&amp;id=${b.de}" aria-label="Tải đề ${b.ten}">Tải đề</a>` : ""}`));
+  return li;
+}
+function ve() {
+  const v = noi(), m = $("#noidung"), ds = MUC.filter(x => x.lop === v.lop && x.mon === v.mon), so = ds.reduce((s, x) => s + x.bai.length, 0);
+  try { localStorage.setItem("hoctap-noi", JSON.stringify({ lop: v.lop, mon: v.mon })); } catch (e) { }
+  const menu = (q, arr, f) => { const n = $(q); n.innerHTML = ""; if (q === ".lop") n.append(el("span", "", "Lớp")); for (const [ten, href, dang] of arr.map(f)) { const a = el("a", "", ten); a.href = href; if (dang) a.setAttribute("aria-current", "page"); if (q === ".lop") a.setAttribute("aria-label", "Lớp " + ten); n.append(a); } };
+  menu(".lop", LOP, l => [l, link(l, co(l, v.mon) ? v.mon : MON.find(x => co(l, x)) || v.mon), l === v.lop]);
+  menu(".mon", MON, x => [x, link(v.lop, x), x === v.mon]);
+  document.title = `${v.mon} ${v.lop}`; m.innerHTML = ""; m.append(el("h1", "", `${v.mon} ${v.lop}`));
+  if (!so) { m.append(el("p", "trong", `Chưa có bài ${v.mon} ${v.lop}. Khi có bài mới, em làm và nộp ngay trên trang này.`)); return; }
+  if (ds.length > 1) { const d = el("div", "muc"); ds.forEach(x => { const a = el("a", "", x.ten); a.href = link(v.lop, v.mon, slug(x.ten)); d.append(a); }); m.append(d); }
+  if (so > 8) {
+    const t = el("label", "tim"), i = el("input"); i.type = "search"; i.placeholder = "Tìm bài, ví dụ: Hà Nội"; i.setAttribute("aria-label", "Tìm bài"); t.append(i); m.append(t);
+    i.oninput = () => { const k = slug(i.value); m.querySelectorAll("section").forEach(s => { let c = 0; s.querySelectorAll("li").forEach(l => { l.hidden = !l.dataset.tim.includes(k); c += !l.hidden; }); s.querySelector(".khongco").hidden = c > 0; }); };
+  }
+  for (const x of ds) { const s = el("section"), u = el("ul"), k = el("p", "khongco", "Không có bài nào khớp. Thử gõ tên tỉnh hoặc mã đề."); s.id = slug(x.ten); k.hidden = true; x.bai.forEach(b => u.append(dong(b))); s.append(el("h2", "", x.ten), el("p", "mota", x.mota || ""), u, k); m.append(s); }
+}
+function di() { ve(); const s = noi().muc, e = s && document.getElementById(s); e ? e.scrollIntoView() : scrollTo(0, 0); }
+addEventListener("hashchange", di);
+addEventListener("pageshow", e => { if (e.persisted) ve(); });
+di();
+</script>
+</body>
+</html>
