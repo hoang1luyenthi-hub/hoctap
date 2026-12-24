@@ -1,12 +1,13 @@
 /* DANH SÁCH BÀI. Thêm bài mới thì chỉ sửa file này.
    Mỗi mục: lop, mon ("Toán" hoặc "Lý"), ten, mota, bai.
    Mỗi bài: ten, phu (dòng nhỏ), link, de (ID file đề trên Drive, không có thì bỏ),
-            key (KEY trong trang làm bài), cau (số câu từng phần), han (hạn nộp, dạng "2027-01-05T20:00", không có thì bỏ). */
-const T12 = "https://hoang1luyenthi-hub.github.io/toan12/";
+            key (KEY trong trang làm bài), cau (số câu từng phần).
+   Hạn nộp KHÔNG ghi ở đây mà ghi theo key trong cauhinh.js của toan12. */
+const T12 = "../toan12/";
 window.MUC = [
   {
     lop: 12, mon: "Toán", ten: "Đề sở học kì 1",
-    mota: "Đề của các Sở, năm học 2026–2027. Bấm Làm bài để làm ngay trên máy, chấm từng câu và có lời giải từng bước. Làm hết các câu thì tải được bài giải PDF.",
+    mota: "Đề của các Sở, năm học 2026–2027. Đề có hạn nộp thì làm hết rồi nộp một lần, lời giải mở sau hạn. Đề không ghi hạn thì chấm từng câu và xem lời giải ngay.",
     bai: [
       { ten: "Tây Ninh", phu: "Mã đề 204, thi 24/12/2026", link: T12 + "tay-ninh-204/", de: "1paaPXuJq1GYzkmx-1tBXajRjgcSLUjbK", key: "tn204-v1", cau: [12, 2, 4, 3] },
       { ten: "Hà Tĩnh", phu: "Thi 23/12/2026", link: T12 + "ha-tinh/", de: "1IOlhRT4JYp2cTyd15_P0GJXqpZ8LGxlm", key: "ht2026-v1", cau: [12, 2, 4, 3] },

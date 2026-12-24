@@ -48,7 +48,9 @@ li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;p
 li[hidden]{display:none}
 h3{font:800 21px/1.3 var(--disp)}
 .phu,.tt{color:var(--mut);font-size:14.5px}
-.han{font-weight:600;color:var(--xem);font-size:14.5px}
+.han{grid-column:1;font-weight:600;color:var(--xem);font-size:14.5px}
+.han.nhat{color:var(--mut)}
+.khoa .go{color:var(--mut);box-shadow:inset 0 0 0 2px var(--line)}
 .go{grid-column:2;grid-row:1/3;background:var(--accent);color:var(--on);font-weight:600;text-decoration:none;min-width:112px;text-align:center;padding:12px 16px;border-radius:8px}
 .xong .go{background:none;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .duoi{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -65,7 +67,8 @@ h3{font:800 21px/1.3 var(--disp)}
 <body>
 <header><div class="khung"><nav class="lop" aria-label="Chọn lớp"></nav><nav class="mon" aria-label="Chọn môn"></nav></div></header>
 <main class="khung" id="noidung"></main>
-<script src="bai.js?v=1"></script>
+<script src="../toan12/cauhinh.js?v=3"></script>
+<script src="bai.js?v=2"></script>
 <script>
 "use strict";
 const LOP = [11, 12], MON = ["Toán", "Lý"], PHAN = ["I", "II", "III", "IV"];
@@ -84,20 +87,18 @@ function noi() {
 }
 const link = (l, m, c) => `#lop-${l}/${slug(m)}${c ? "/" + c : ""}`;
 
-function hanNop(h) {
-  const d = new Date(h), s = d.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric", hour12: false });
-  return (d < new Date() ? "Đã hết hạn nộp, " : "Hạn nộp ") + s.replace(" ", " ngày ");
-}
+/* đề đang giao lên đầu theo hạn gần nhất, rồi đề đang khóa, rồi đề mở tự do theo thứ tự trong bai.js */
+const xep = ds => { const h = b => { const t = window.trangThai ? trangThai(b.key) : { cd: "mo" }; return t.cd === "mo" ? 9e15 : t.han + (t.cd === "lam" || t.cd === "nop" ? 0 : 4e15); }; return [...ds].sort((a, b) => { const p = h(a), q = h(b); return p - q; }); };
 function dong(b) {
-  const li = el("li"), tong = b.cau.reduce((s, n) => s + n, 0), done = (doc(b.key) || {}).done || {}; let n = 0, xem = 0;
+  const li = el("li"), tong = b.cau.reduce((s, n) => s + n, 0), t = window.trangThai ? trangThai(b.key) : { cd: "mo" }, g = doc(b.key + "-giao"), done = ((t.cd !== "mo" || g && g.nop && !g.chuyen ? g : doc(b.key) || g) || {}).done || {}; let n = 0, xem = 0;
   const o = b.cau.map((k, p) => "<span>" + Array.from({ length: k }, (_, i) => { const d = done[PHAN[p] + (i + 1)]; if (d) n++; if (d === "skip") xem++; return `<i class="${d ? d === "skip" ? "xem" : "lam" : ""}"></i>`; }).join("") + "</span>").join("");
-  const nut = !n ? "Làm bài" : n < tong ? "Làm tiếp" : "Xem lại";
-  li.className = n === tong ? "xong" : ""; li.dataset.tim = slug(b.ten + " " + (b.phu || ""));
+  const nut = { nop: "Xem điểm", xem: "Xem lời giải", khoa: "Đã khóa" }[t.cd] || (!n ? "Làm bài" : n < tong ? "Làm tiếp" : t.cd === "lam" ? "Nộp bài" : "Xem lại");
+  li.className = t.cd === "khoa" ? "xong khoa" : t.cd === "lam" || n < tong && t.cd === "mo" ? "" : "xong"; li.dataset.tim = slug(b.ten + " " + (b.phu || ""));
   li.append(el("h3", "", b.ten), el("p", "phu", b.phu || ""));
   const go = el("a", "go", nut); go.href = b.link; go.setAttribute("aria-label", nut + " " + b.ten); li.append(go);
-  if (b.han) li.append(el("p", "han", hanNop(b.han)));
+  if (t.cd !== "mo") li.append(el("p", "han" + (t.cd === "lam" ? "" : " nhat"), { lam: "Hạn nộp " + t.hanChu, nop: "Đã nộp. Lời giải mở lúc " + t.hanChu, xem: "Đã nộp, đã mở lời giải", khoa: "Hết hạn nộp, mở lại " + t.moChu }[t.cd]));
   const ph = el("div", "phieu", o); ph.setAttribute("aria-hidden", "true"); li.append(ph);
-  li.append(el("div", "duoi", `<p class="tt">${n ? (n < tong ? `Đã làm ${n} trên ${tong} câu` : `Đã làm đủ ${tong} câu`) + (xem ? `, ${xem} câu xem giải` : "") : tong + " câu"}</p>${b.de ? `<a href="https://drive.google.com/uc?export=download&amp;id=${b.de}" aria-label="Tải đề ${b.ten}">Tải đề</a>` : ""}`));
+  li.append(el("div", "duoi", `<p class="tt">${n ? (n < tong ? `Đã làm ${n} trên ${tong} câu` : `Đã làm đủ ${tong} câu`) + (xem ? `, ${xem} câu ${t.cd === "mo" ? "xem giải" : "bỏ qua"}` : "") : tong + " câu"}</p>${b.de ? `<a href="https://drive.google.com/uc?export=download&amp;id=${b.de}" aria-label="Tải đề ${b.ten}">Tải đề</a>` : ""}`));
   return li;
 }
 function ve() {
@@ -113,12 +114,12 @@ function ve() {
     const t = el("label", "tim"), i = el("input"); i.type = "search"; i.placeholder = "Tìm bài, ví dụ: Hà Nội"; i.setAttribute("aria-label", "Tìm bài"); t.append(i); m.append(t);
     i.oninput = () => { const k = slug(i.value); m.querySelectorAll("section").forEach(s => { let c = 0; s.querySelectorAll("li").forEach(l => { l.hidden = !l.dataset.tim.includes(k); c += !l.hidden; }); s.querySelector(".khongco").hidden = c > 0; }); };
   }
-  for (const x of ds) { const s = el("section"), u = el("ul"), k = el("p", "khongco", "Không có bài nào khớp. Thử gõ tên tỉnh hoặc mã đề."); s.id = slug(x.ten); k.hidden = true; x.bai.forEach(b => u.append(dong(b))); s.append(el("h2", "", x.ten), el("p", "mota", x.mota || ""), u, k); m.append(s); }
+  for (const x of ds) { const s = el("section"), u = el("ul"), k = el("p", "khongco", "Không có bài nào khớp. Thử gõ tên tỉnh hoặc mã đề."); s.id = slug(x.ten); k.hidden = true; xep(x.bai).forEach(b => u.append(dong(b))); s.append(el("h2", "", x.ten), el("p", "mota", x.mota || ""), u, k); m.append(s); }
 }
 function di() { ve(); const s = noi().muc, e = s && document.getElementById(s); e ? e.scrollIntoView() : scrollTo(0, 0); }
 addEventListener("hashchange", di);
 addEventListener("pageshow", e => { if (e.persisted) ve(); });
-di();
+di(); if (window.layGio) layGio().then(ve);
 </script>
 </body>
 </html>
